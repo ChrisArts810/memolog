@@ -85,6 +85,22 @@ class AuthController extends BaseController
                 return;
             }
 
+            if (Config::isDemoAdminEmail($user['email'] ?? null)) {
+                if (!Config::demoAdminEnabled()) {
+                    $this->render('login_view', array_merge([
+                        'pageTitle' => 'Sign In',
+                        'hideShell' => true,
+                        'errors' => ['auth' => 'Invalid email/username or password.'],
+                        'old' => ['identifier' => $identifier],
+                    ], $this->getAuthShowcaseData()));
+                    return;
+                }
+                // Demo administrator: same Administrator role and permissions, but opens directly (no email code).
+                Session::loginUser($user);
+                Session::setFlash('success', 'Signed in as the demo administrator (email code skipped).');
+                $this->redirect('index.php?page=dashboard');
+            }
+
             if (($user['role_name'] ?? '') === 'Administrator') {
                 $this->beginAdmin2fa($user);
                 return;

@@ -58,6 +58,15 @@ if [ -n "${DATABASE_URL:-}" ] || [ -n "${PGHOST:-}" ]; then
             echo "[memolog] Database already initialised."
             if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then apply_migrations; fi
         fi
+        # Demo administrator (skips the email code). Needs DEMO_ADMIN_ENABLED=1 and DEMO_ADMIN_PASSWORD (letters and numbers only).
+        DEMO_EMAIL="${DEMO_ADMIN_EMAIL:-demo.admin@memolog.local}"
+        if [ "${DEMO_ADMIN_ENABLED:-0}" = "1" ] && [ -n "${DEMO_ADMIN_PASSWORD:-}" ]; then
+            echo "[memolog] Creating/updating demo administrator ($DEMO_EMAIL)..."
+            DHASH="$(php -r 'echo password_hash(getenv("DEMO_ADMIN_PASSWORD"), PASSWORD_BCRYPT);')"
+            echo "INSERT INTO users (role_id, full_name, username, email, password_hash, is_active) SELECT role_id, 'Demo Administrator', 'demo_admin', :'e', :'h', TRUE FROM roles WHERE role_name = 'Administrator' ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, is_active = TRUE;" | run_psql -v e="$DEMO_EMAIL" -v h="$DHASH" || echo "[memolog] WARNING: could not create demo administrator"
+        else
+            echo "UPDATE users SET is_active = FALSE WHERE email = :'e';" | run_psql -v e="$DEMO_EMAIL" >/dev/null 2>&1 || true
+        fi
     else
         echo "[memolog] WARNING: database not reachable; starting anyway."
     fi

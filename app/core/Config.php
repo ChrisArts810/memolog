@@ -42,6 +42,30 @@ class Config
         return self::appEnv() === 'local';
     }
 
+    /** Email of the demo administrator that skips the email code (only works while the demo admin is enabled). */
+    public static function demoAdminEmail(): string
+    {
+        return strtolower(trim((string) self::get('DEMO_ADMIN_EMAIL', 'demo.admin@memolog.local')));
+    }
+
+    /**
+     * The demo admin is OFF by default in production. Turn it on with DEMO_ADMIN_ENABLED=1
+     * (Railway variable) or demo_admin_enabled => true in config/app.php. It is on automatically when APP_ENV=local.
+     */
+    public static function demoAdminEnabled(): bool
+    {
+        $raw = strtolower(trim((string) self::get('DEMO_ADMIN_ENABLED', '')));
+        if ($raw !== '') {
+            return in_array($raw, ['1', 'true', 'yes', 'on'], true);
+        }
+        return self::isLocal();
+    }
+
+    public static function isDemoAdminEmail(?string $email): bool
+    {
+        return $email !== null && $email !== '' && strtolower(trim($email)) === self::demoAdminEmail();
+    }
+
     public static function admin2faEmail(): string
     {
         return trim((string) self::get('ADMIN_2FA_EMAIL', 'hakienma@gmail.com'));
